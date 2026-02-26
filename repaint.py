@@ -90,7 +90,8 @@ def imread(path):
 def main(conf: conf_mgt.Default_Conf_Repaint, progress = None, batch_size = None, file_index=None, data_dir=None):
     print("Start", conf['name'])
 
-    device = "cuda"
+    device = "cuda" if th.cuda.is_available() else "cpu"
+    print(f"Using device: {device}")
 
     model, diffusion = create_model_and_diffusion(
         **select_args(conf, model_and_diffusion_defaults().keys()), conf=conf
@@ -101,8 +102,8 @@ def main(conf: conf_mgt.Default_Conf_Repaint, progress = None, batch_size = None
     )
     # model= th.nn.DataParallel(model)
 
-    print("test device:'CUDA'")
-    test_tensor1 = th.ones((5,5),device="cuda")
+    print(f"test device:'{device.upper()}'")
+    test_tensor1 = th.ones((5,5),device=device)
     print(test_tensor1)
     print("test tensor .to(device)")
     test_tensor2 = th.ones((5,5)).to(device)

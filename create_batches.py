@@ -236,89 +236,90 @@ while rows_per_chunk < 1:
 
 if num_processes != args.processes: print("num processes reduced to: ",num_processes)
 
-with mp.Pool(processes=num_processes) as pool:
+if __name__ == '__main__':
+    with mp.Pool(processes=num_processes) as pool:
 
-    process_func = partial(process_chunk,
-                           total_chunks=num_processes,
-                           sources_id=sources_id)
-    
-    chunk_ids = range(num_processes)
+        process_func = partial(process_chunk,
+                               total_chunks=num_processes,
+                               sources_id=sources_id)
+        
+        chunk_ids = range(num_processes)
 
-    try:
-        all_results = pool.map(process_func, chunk_ids)
-        total_processed = sum(results[0] for results in all_results)
-        all_error_dicts = [results[1] for results in all_results]
-        missing_tile_ids = [results[2] for results in all_results]
-        missing_tile_ids = [y for x in missing_tile_ids for y in x]
-        image_errors = {}
-        for d in all_error_dicts:
-            image_errors.update(d)
+        try:
+            all_results = pool.map(process_func, chunk_ids)
+            total_processed = sum(results[0] for results in all_results)
+            all_error_dicts = [results[1] for results in all_results]
+            missing_tile_ids = [results[2] for results in all_results]
+            missing_tile_ids = [y for x in missing_tile_ids for y in x]
+            image_errors = {}
+            for d in all_error_dicts:
+                image_errors.update(d)
 
-        print([results[0] for results in all_results])
+            print([results[0] for results in all_results])
 
-        print("\nAll processes completed successfully\n")
+            print("\nAll processes completed successfully\n")
 
-        json_files_all = Path(args.batch_dir).rglob('*.json')
-        json_files = [str(x) for x in json_files_all if "_full" not in str(x)]
+            json_files_all = Path(args.batch_dir).rglob('*.json')
+            json_files = [str(x) for x in json_files_all if "_full" not in str(x)]
 
-        combined_dict = {}
+            combined_dict = {}
 
-        for i in json_files:
-            temp_dict = {}
-            with open(i,'r') as fp:
-                temp_dict = load(fp)
+            for i in json_files:
+                temp_dict = {}
+                with open(i,'r') as fp:
+                    temp_dict = load(fp)
 
-            for j in list(temp_dict.keys()):
+                for j in list(temp_dict.keys()):
 
-                assert j not in list(combined_dict.keys())
+                    assert j not in list(combined_dict.keys())
 
-                new_list = []
+                    new_list = []
 
-                for k_idx, k in enumerate(temp_dict[j]):
-                    new_list.append(str(k))
+                    for k_idx, k in enumerate(temp_dict[j]):
+                        new_list.append(str(k))
 
-                combined_dict[j] = new_list
-
-
-        with open(f'{args.batch_dir}/batch_source_full.json','w') as fp:
-            dump(combined_dict,fp, indent=2)
-
-        full_json_amount = sum([len(combined_dict[k]) for k in combined_dict])
-
-        assert full_json_amount == total_processed
-
-        for f in json_files:
-            os.remove(f)
+                    combined_dict[j] = new_list
 
 
-    except KeyboardInterrupt:
-        print("Interrupted by user")
-        pool.terminate()
-        pool.join()
-    except Exception as e:
-        print(f"Error occurred: {e}")
-        pool.terminate()
-        pool.join()
+            with open(f'{args.batch_dir}/batch_source_full.json','w') as fp:
+                dump(combined_dict,fp, indent=2)
 
-if len(missing_tile_ids):
-    missing_tile_ids = list(set(missing_tile_ids))
+            full_json_amount = sum([len(combined_dict[k]) for k in combined_dict])
 
-    with open(f'missing_tiles.txt', 'w') as f:
-        for line in missing_tile_ids:
-            f.write(f"{line}\n")
-tiles_message = f"All required tiles found!\n" if not len(missing_tile_ids) else f"Missing {len(missing_tile_ids)} tiles - See missing_tiles.txt for details.\n"
-print(tiles_message)
+            assert full_json_amount == total_processed
 
-missing = total_rows-total_processed
-if missing>0:
-    errors = []
-    errors.append(f"ID, ERROR")
+            for f in json_files:
+                os.remove(f)
 
-    for k,v in image_errors.items():
-        errors.append(f"{k}, {v}")
 
-    with open(f'image_errors.csv', 'w') as f:
-        for line in errors:
-            f.write(f"{line}\n")
-image_message = f"All sources saved successfully!\n" if not len(list(image_errors.keys())) else f"{len(sources_id) - total_processed} unsaved sources. See image_errors.csv for details.\n"
-print(image_message)
+        except KeyboardInterrupt:
+            print("Interrupted by user")
+            pool.terminate()
+            pool.join()
+        except Exception as e:
+            print(f"Error occurred: {e}")
+            pool.terminate()
+            pool.join()
+
+    if len(missing_tile_ids):
+        missing_tile_ids = list(set(missing_tile_ids))
+
+        with open(f'missing_tiles.txt', 'w') as f:
+            for line in missing_tile_ids:
+                f.write(f"{line}\n")
+    tiles_message = f"All required tiles found!\n" if not len(missing_tile_ids) else f"Missing {len(missing_tile_ids)} tiles - See missing_tiles.txt for details.\n"
+    print(tiles_message)
+
+    missing = total_rows-total_processed
+    if missing>0:
+        errors = []
+        errors.append(f"ID, ERROR")
+
+        for k,v in image_errors.items():
+            errors.append(f"{k}, {v}")
+
+        with open(f'image_errors.csv', 'w') as f:
+            for line in errors:
+                f.write(f"{line}\n")
+    image_message = f"All sources saved successfully!\n" if not len(list(image_errors.keys())) else f"{len(sources_id) - total_processed} unsaved sources. See image_errors.csv for details.\n"
+    print(image_message)

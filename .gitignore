@@ -1,5 +1,6 @@
 # Astro-Repaint Specifics
 training_ds-*/
+training_tmp/
 repaint_data/
 
 # Byte-compiled / optimized / DLL files
@@ -208,4 +209,5 @@ cython_debug/
 # Marimo
 marimo/_static/
 marimo/_lsp/
-__marimo__/
+__marimo__/tiles/*.fits
+training_tmp/model_best.pt

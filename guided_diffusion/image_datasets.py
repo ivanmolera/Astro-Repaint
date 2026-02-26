@@ -233,13 +233,13 @@ def load_data(
         print("npy_files_at_once:", batch_size)
 
         loader = DataLoader(
-            dataset, batch_size=batch_size, shuffle=False, num_workers=1, drop_last=True
+            dataset, batch_size=batch_size, shuffle=False, num_workers=0, drop_last=True
         )
         print("loader loaded...")
     else:
         print("Isnt Deterministic")
         loader = DataLoader(
-            dataset, batch_size=batch_size, shuffle=True, num_workers=10, drop_last=True
+            dataset, batch_size=batch_size, shuffle=True, num_workers=0, drop_last=True
         )
     while True:
         yield from loader
