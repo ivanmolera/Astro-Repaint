@@ -221,6 +221,11 @@ class DiffusionInpaintUI:
         self.inpaint_size = pn.widgets.IntInput(name="Inpaint Size", value=5, start=1, end=15, step=2)
         powers_of_two = [2**n for n in range(0, 11)]
         self.batch_size = pn.widgets.DiscreteSlider(name="Batch Size (Reduce if out of memory error)", options=powers_of_two, value=16)
+        
+        # Annular mask controls
+        self.use_annular = pn.widgets.Checkbox(name="Use Annular Masks", value=False)
+        self.inner_radius = pn.widgets.IntInput(name="Inner Radius", value=4, start=1, end=20, step=1)
+        self.outer_radius = pn.widgets.IntInput(name="Outer Radius", value=10, start=5, end=25, step=1)
 
         self.idx_slider = pn.widgets.IntSlider(name="Image index", start=0, end=self.expected_count-1, value=0, step=1)
         self.prev_btn = pn.widgets.Button(name="◀ Prev", button_type="default")
@@ -257,6 +262,7 @@ class DiffusionInpaintUI:
             pn.pane.Markdown("### Diffusion Inpainting Dashboard"),
             pn.Row(self.T_select, self.js_select, self.jl_select, sizing_mode='fixed'),
             pn.Row(self.inpaint_size, self.batch_size,sizing_mode='fixed'),
+            pn.Row(self.use_annular, self.inner_radius, self.outer_radius, sizing_mode='fixed'),
             pn.Spacer(height=10, sizing_mode='fixed'),
             pn.Row(self.dir_input, self.file_index, sizing_mode='fixed'),
             pn.Spacer(height=10, sizing_mode='fixed'),
@@ -452,6 +458,9 @@ class DiffusionInpaintUI:
             self.js_select.value,
             self.jl_select.value,
             self.inpaint_size.value,
+            self.use_annular.value,
+            self.inner_radius.value,
+            self.outer_radius.value,
         )
 
         def worker():
